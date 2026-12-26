@@ -58,7 +58,9 @@ export const site = {
   ],
 
   links: {
-    email: "ouarmahaphiz02@gmail.com",
+    // The domain's address, forwarded by Cloudflare Email Routing. The site,
+    // its structured data, the privacy page and the newsletter's replies use it.
+    email: "contact@haphizouarma.com",
     github: "https://github.com/Houarma",
     linkedin: "https://www.linkedin.com/in/haphiz-ouarma-882670301/",
     medium: mediumProfile,
