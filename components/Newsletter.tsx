@@ -29,7 +29,7 @@ export default function Newsletter() {
           {newsletter.lead}
         </p>
 
-        <NewsletterForm placeholder={newsletter.placeholder} cta={newsletter.cta} />
+        <NewsletterForm copy={newsletter} />
 
         <p className="mt-1 max-w-[54ch] text-[11.5px] leading-[1.5] text-white/45">
           {newsletter.fineprint}{" "}

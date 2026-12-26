@@ -3,6 +3,7 @@ import {
   building,
   experience,
   place,
+  plannedLabel,
   practice,
   site,
 } from "@/content/site";
@@ -24,6 +25,11 @@ function ExperienceList({ muted = false }: { muted?: boolean }) {
           />
           <p className="text-[14px] font-bold leading-snug tracking-[-0.015em]">
             {item.role}
+            {item.planned ? (
+              <span className="ml-1.5 inline-flex translate-y-[-1px] items-center whitespace-nowrap rounded-full bg-accent-wash px-[7px] py-[1px] align-middle text-[10px] font-semibold uppercase leading-[1.5] tracking-[0.05em] text-accent">
+                {plannedLabel}
+              </span>
+            ) : null}
           </p>
           <p className="mt-[2px] text-[12px] leading-snug text-grey">
             {item.meta}

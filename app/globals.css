@@ -698,3 +698,161 @@ body {
   border-radius: 0;
   border: 0;
 }
+
+/* --- Newsletter: the address is accepted, one step is left --------------- */
+/* The form fades out, the panel comes in, the envelope draws itself, a check
+   lands on it, and the bar shows where the reader stands: the inbox. */
+
+@keyframes nl-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes nl-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes nl-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes nl-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nl-ring {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@keyframes nl-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes nl-flow {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@keyframes nl-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nl-leave {
+  animation: nl-leave 220ms ease-in forwards;
+}
+
+.nl-enter {
+  animation: nl-enter 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.nl-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: nl-draw 700ms 250ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.nl-check {
+  opacity: 0;
+  animation: nl-pop 380ms 850ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.nl-check-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: nl-draw 300ms 1050ms ease-out forwards;
+}
+
+.nl-ring {
+  opacity: 0;
+  animation: nl-ring 1.4s 1.1s ease-out 2 forwards;
+}
+
+.nl-bar-fill {
+  transform-origin: left center;
+  animation: nl-fill 500ms 350ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.nl-bar-flow {
+  animation: nl-flow 1.8s 1s ease-in-out infinite both;
+}
+
+.nl-rise {
+  animation: nl-rise 420ms ease-out both;
+}
+
+.nl-d1 {
+  animation-delay: 200ms;
+}
+
+.nl-d2 {
+  animation-delay: 320ms;
+}
+
+.nl-d3 {
+  animation-delay: 440ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nl-leave,
+  .nl-enter,
+  .nl-check,
+  .nl-ring,
+  .nl-bar-fill,
+  .nl-bar-flow,
+  .nl-rise {
+    animation: none;
+  }
+  .nl-draw,
+  .nl-check-draw {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .nl-check {
+    opacity: 1;
+  }
+}

@@ -241,6 +241,9 @@ export type ExperienceItem = {
   planned?: boolean;
 };
 
+// The tag beside each planned entry, so no reader takes a plan for a fact.
+export const plannedLabel = "Next step";
+
 export const experience: ExperienceItem[] = [
   {
     role: "PhD, Computer Science — AI",
@@ -434,6 +437,21 @@ export const newsletter = {
   cta: "Subscribe",
   fineprint:
     "By subscribing you agree to receive occasional emails from Haphiz Ouarma. No spam, unsubscribe at any time.",
+  sending: "Sending…",
+  // Shown once the address is accepted: one step is left, in the inbox.
+  sent: {
+    title: "You're almost in.",
+    lead: "I just sent a confirmation link to",
+    action: "Open it and click Confirm: that is the only step left.",
+    steps: ["Email entered", "Confirm in your inbox", "Welcome email"],
+    hint: "Nothing yet? Look in Promotions or Spam. The link works for 7 days.",
+    retry: "Use another address",
+  },
+  errors: {
+    invalid: "That address does not look right. Check it and try again.",
+    limited: "Too many attempts. Please try again in an hour.",
+    fallback: "Something went wrong on my side. Please try again in a moment.",
+  },
 };
 
 // --- The Practice -----------------------------------------------------------
