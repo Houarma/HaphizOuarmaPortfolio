@@ -18,6 +18,13 @@ export type Piece = {
 
 export type RenderedEmail = { subject: string; html: string; text: string };
 
+/**
+ * Drops the indentation of the markup. A newline still separates what it
+ * separated, so the email renders exactly as before, only lighter: every byte
+ * counts once a provider has rewritten the links for tracking.
+ */
+export const compact = (html: string) => html.replace(/\n[ \t]+/g, "\n");
+
 export const esc = (value: string) =>
   value
     .replace(/&/g, "&amp;")
@@ -276,7 +283,7 @@ const receiveRow = (assets: string, siteUrl: string, [icon, path, title, text]: 
           <tr>
             <td width="36" valign="middle" style="padding:12px 0 12px 12px;width:36px"><img src="${assets}/icons/${icon}.png" width="24" height="24" alt="" style="width:24px;height:24px;margin:0 6px"></td>
             <td valign="middle" style="padding:12px 10px">
-              <a href="${href}" class="t-ink" style="display:block;font-size:14px;line-height:19px;font-weight:600;color:#0b0b0b">${title}</a>
+              <div class="t-ink" style="font-size:14px;line-height:19px;font-weight:600;color:#0b0b0b">${title}</div>
               <div class="t-soft" style="font-size:12.5px;line-height:18px;color:#6b6f76">${text}</div>
             </td>
             <td width="30" align="right" valign="middle" style="padding:12px 12px 12px 0;width:30px"><a href="${href}" class="bd" style="display:block;width:28px;height:28px;border:1px solid #e3e5ea;border-radius:14px"><img src="${assets}/icons/arrow-up-right.png" width="16" height="16" alt="Open" style="width:16px;height:16px;margin:6px"></a></td>
@@ -306,13 +313,13 @@ const step = ([n, title, text]: (typeof STEPS)[number]) => `<td class="bg-row" w
 const pieceCard = (assets: string, piece: Piece, first: boolean) => {
   const href = attrUrl(piece.url);
   const image = piece.image
-    ? `<tr><td style="padding:0"><a href="${href}"><img src="${attrUrl(piece.image.src)}" width="558" alt="${esc(piece.image.alt)}" style="width:100%;max-width:558px;height:auto;border-radius:18px 18px 0 0"></a></td></tr>`
+    ? `<tr><td style="padding:0"><img src="${attrUrl(piece.image.src)}" width="558" alt="${esc(piece.image.alt)}" style="width:100%;max-width:558px;height:auto;border-radius:18px 18px 0 0"></td></tr>`
     : "";
   return `<table role="presentation" class="bd" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border:1px solid #eceef2;border-radius:18px;overflow:hidden${first ? "" : ";margin-top:12px"}">
       ${image}
       <tr><td style="padding:18px 20px 20px 20px;${F}">
         <div class="t-link" style="${M};font-size:11px;line-height:14px;font-weight:500;color:#2a4fd6;letter-spacing:0.5px;text-transform:uppercase">${esc(piece.kicker)}</div>
-        <a href="${href}" class="t-ink" style="display:block;margin-top:8px;font-size:18px;line-height:24px;font-weight:600;color:#0b0b0b;letter-spacing:-0.3px">${esc(piece.title)}</a>
+        <div class="t-ink" style="margin-top:8px;font-size:18px;line-height:24px;font-weight:600;color:#0b0b0b;letter-spacing:-0.3px">${esc(piece.title)}</div>
         <div class="t-soft" style="margin-top:8px;font-size:13.5px;line-height:21px;color:#6b6f76">${esc(piece.excerpt)}</div>
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px"><tr>
           <td valign="middle" style="${F};font-size:13.5px;line-height:20px;font-weight:600"><a href="${href}" class="t-link" style="color:#2a4fd6">${esc(piece.linkLabel)}</a></td>
@@ -510,7 +517,7 @@ ${wrapClose}
     params.unsubscribeUrl ? `Unsubscribe in one click: ${params.unsubscribeUrl}` : "",
   ].join("\n");
 
-  return { subject: WELCOME_SUBJECT, html, text };
+  return { subject: WELCOME_SUBJECT, html: compact(html), text };
 }
 
 // --- Confirmation ------------------------------------------------------------
@@ -587,5 +594,5 @@ ${wrapClose}
     SITE_NAME,
   ].join("\n");
 
-  return { subject: CONFIRM_SUBJECT, html, text };
+  return { subject: CONFIRM_SUBJECT, html: compact(html), text };
 }

@@ -112,6 +112,15 @@ test("the welcome email has absolute images, the pieces, and the unsubscribe lin
   assert.ok(mail.text.includes("Unsubscribe in one click: https://haphizouarma.com/newsletter/unsubscribe?token=abc"));
 });
 
+test("the welcome email links each thing once and carries no indentation", () => {
+  const mail = welcome(selectPieces([], [survey], SITE));
+  const links = [...mail.html.matchAll(/<a href="([^"]+)"/g)].map((match) => match[1]);
+  // View in browser, 4 rows, the piece, the topic mailto, the site, 4 footer links, unsubscribe.
+  assert.equal(links.length, 13);
+  assert.equal(links.filter((href) => href === survey.href).length, 1, "the piece is linked once");
+  assert.ok(!/\n[ \t]+</.test(mail.html), "no indentation left");
+});
+
 test("with no piece at all, the latest-writing section is not shown", () => {
   const mail = welcome([]);
   assert.ok(!mail.html.includes("Latest writing"));
