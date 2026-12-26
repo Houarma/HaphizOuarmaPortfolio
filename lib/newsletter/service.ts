@@ -22,6 +22,7 @@ export const LIMITS = {
   subscribePerAddress: { limit: 5, windowMs: HOUR },
   subscribePerEmail: { limit: 3, windowMs: DAY },
   linksPerAddress: { limit: 60, windowMs: HOUR },
+  welcomeAgainPerEmail: { limit: 1, windowMs: DAY },
 } as const;
 
 export type NewsletterDeps = {
@@ -42,7 +43,8 @@ export type SubscribeResult =
   | { error: "invalid_email" | "rate_limited" | "send_failed" };
 
 export type ConfirmResult =
-  | { status: "subscribed" | "already_subscribed" }
+  | { status: "subscribed" }
+  | { status: "already_subscribed"; welcomeResent: boolean }
   | { error: "invalid_link" | "expired_link" | "rate_limited" | "provider_failed" };
 
 export type UnsubscribeResult =
@@ -128,17 +130,35 @@ export class NewsletterService {
     const check = verifyToken(this.deps.secret, "confirm", input.token, this.now());
     if (!check.ok) return { error: check.reason === "expired" ? "expired_link" : "invalid_link" };
 
+    let already: boolean;
     try {
-      if (await this.deps.provider.isSubscribed(check.email)) return { status: "already_subscribed" };
-      await this.deps.provider.subscribe(check.email);
+      already = await this.deps.provider.isSubscribed(check.email);
+      if (!already) await this.deps.provider.subscribe(check.email);
     } catch (error) {
       this.log(`newsletter: subscription not recorded: ${describe(error)}`);
       return { error: "provider_failed" };
     }
 
+    if (already) {
+      // Confirming again almost always means the welcome went unseen (spam,
+      // Promotions): it is sent again, once a day at most. The link proves the
+      // mailbox, so this can only ever reach its own owner.
+      const again = await this.allowed(`welcome-again:${check.email}`, LIMITS.welcomeAgainPerEmail);
+      return {
+        status: "already_subscribed",
+        welcomeResent: again && (await this.sendWelcome(check.email)),
+      };
+    }
+
     // The reader is on the list from here; a failed welcome does not undo it.
+    await this.sendWelcome(check.email);
+    return { status: "subscribed" };
+  }
+
+  /** True once the provider accepted the welcome; a failure is logged, never thrown. */
+  private async sendWelcome(email: string): Promise<boolean> {
     try {
-      const links = this.unsubscribeLinks(check.email);
+      const links = this.unsubscribeLinks(email);
       const mail = renderWelcomeEmail({
         assetsUrl: this.deps.assetsUrl,
         siteUrl: this.deps.baseUrl,
@@ -149,7 +169,7 @@ export class NewsletterService {
         year: this.year(),
       });
       await this.deps.provider.send({
-        to: check.email,
+        to: email,
         subject: mail.subject,
         html: mail.html,
         text: mail.text,
@@ -159,10 +179,11 @@ export class NewsletterService {
         },
         tags: ["newsletter-welcome"],
       });
+      return true;
     } catch (error) {
       this.log(`newsletter: welcome not sent: ${describe(error)}`);
+      return false;
     }
-    return { status: "subscribed" };
   }
 
   async unsubscribe(input: { token: unknown; ip: string }): Promise<UnsubscribeResult> {

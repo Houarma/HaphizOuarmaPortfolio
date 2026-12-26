@@ -130,8 +130,32 @@ test("confirming adds the address and sends the welcome once, with one-click uns
   assert.equal(welcome.headers?.["List-Unsubscribe-Post"], "List-Unsubscribe=One-Click");
   assert.match(welcome.headers?.["List-Unsubscribe"] ?? "", /^<https:\/\/haphizouarma\.com\/api\/newsletter\/unsubscribe\?token=.+>$/);
 
-  assert.deepEqual(await service.confirm({ token, ip: "203.0.113.1" }), { status: "already_subscribed" });
-  assert.equal(provider.sent.length, 2, "no second welcome");
+  // Confirming again usually means the welcome went unseen: it goes out once
+  // more, then not again the same day.
+  assert.deepEqual(await service.confirm({ token, ip: "203.0.113.1" }), {
+    status: "already_subscribed",
+    welcomeResent: true,
+  });
+  assert.equal(provider.sent.length, 3);
+  assert.deepEqual(provider.sent[2].tags, ["newsletter-welcome"]);
+  assert.deepEqual(await service.confirm({ token, ip: "203.0.113.1" }), {
+    status: "already_subscribed",
+    welcomeResent: false,
+  });
+  assert.equal(provider.sent.length, 3, "no third welcome the same day");
+});
+
+test("a repeat confirmation may send the welcome again the next day", async () => {
+  const { service, provider, advance, at } = setup();
+  const token = createToken(SECRET, "confirm", "reader@example.com", at(), CONFIRM_TTL_SECONDS);
+  await service.confirm({ token, ip: "203.0.113.1" });
+  await service.confirm({ token, ip: "203.0.113.1" });
+  advance(24 * 3600 * 1000);
+  assert.deepEqual(await service.confirm({ token, ip: "203.0.113.1" }), {
+    status: "already_subscribed",
+    welcomeResent: true,
+  });
+  assert.equal(provider.sent.length, 3);
 });
 
 test("a confirmation link older than 7 days is refused", async () => {

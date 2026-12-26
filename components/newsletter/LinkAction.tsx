@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 type Kind = "confirm" | "unsubscribe";
-type State = "ready" | "working" | "done" | "already" | "expired" | "invalid" | "failed";
+type State = "ready" | "working" | "done" | "already" | "resent" | "expired" | "invalid" | "failed";
 
 const COPY: Record<Kind, Record<State, { title: string; body: string }>> = {
   confirm: {
@@ -18,7 +18,11 @@ const COPY: Record<Kind, Record<State, { title: string; body: string }>> = {
     },
     already: {
       title: "You're already subscribed.",
-      body: "This address is on the list: there is nothing more to do.",
+      body: "This address is on the list. The welcome email went out earlier: if you cannot find it, look in Promotions or Spam.",
+    },
+    resent: {
+      title: "You're already subscribed.",
+      body: "I've sent the welcome email again. If it is not in your inbox, look in Promotions or Spam, and add newsletter@haphizouarma.com to your contacts.",
     },
     expired: {
       title: "This link has expired.",
@@ -44,6 +48,7 @@ const COPY: Record<Kind, Record<State, { title: string; body: string }>> = {
       body: "Your address has left the list. Thank you for reading along.",
     },
     already: { title: "You're unsubscribed.", body: "Your address is not on the list." },
+    resent: { title: "You're unsubscribed.", body: "Your address is not on the list." },
     expired: { title: "This link does not work.", body: "Use the link from your latest email." },
     invalid: {
       title: "This link does not work.",
@@ -76,8 +81,12 @@ export default function LinkAction({ kind, token }: { kind: Kind; token: string 
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ token }),
       });
-      const data = (await response.json().catch(() => ({}))) as { status?: string; error?: string };
-      if (data.status === "already_subscribed") setState("already");
+      const data = (await response.json().catch(() => ({}))) as {
+        status?: string;
+        error?: string;
+        welcomeResent?: boolean;
+      };
+      if (data.status === "already_subscribed") setState(data.welcomeResent ? "resent" : "already");
       else if (response.ok) setState("done");
       else if (data.error === "expired_link") setState("expired");
       else if (data.error === "invalid_link") setState("invalid");
@@ -98,6 +107,15 @@ export default function LinkAction({ kind, token }: { kind: Kind; token: string 
       <p role="status" className="mt-4 max-w-[52ch] text-[15.5px] leading-[1.6] text-grey">
         {copy.body}
       </p>
+      {kind === "confirm" && (state === "done" || state === "already" || state === "resent") ? (
+        // The welcome does not depend on the inbox: it can be read here at once.
+        <a
+          href="/newsletter/welcome"
+          className="mt-4 inline-block text-[14.5px] font-semibold text-accent underline underline-offset-2"
+        >
+          Read the welcome email right here
+        </a>
+      ) : null}
       {canAct ? (
         <button
           type="button"
