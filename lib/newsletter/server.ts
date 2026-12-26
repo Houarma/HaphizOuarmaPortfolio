@@ -4,13 +4,15 @@ import { research, site } from "@/content/site";
 import { adminDb } from "@/lib/firebase-admin";
 import { getPublishedPosts } from "@/lib/posts";
 import { BrevoClient } from "./brevo.ts";
+import { readConfig, resolveBaseUrl } from "./config.ts";
 import { FirestoreRateLimiter, MemoryRateLimiter, type RateLimiter } from "./rate-limit.ts";
 import { NewsletterService, renderWelcomeForBrowser } from "./service.ts";
 import { selectPieces } from "./templates.ts";
 
 /**
  * Wires the newsletter from the environment. Missing or unsafe settings leave
- * the newsletter off (the routes answer 503) rather than half on.
+ * the newsletter off (the routes answer 503) rather than half on, and the log
+ * names each one: "newsletter: not configured: BREVO_LIST_ID is missing".
  *
  *   BREVO_API_KEY         secret, Brevo → SMTP & API → API keys
  *   BREVO_LIST_ID         the list's number in Brevo (Contacts → Lists)
@@ -22,23 +24,11 @@ import { selectPieces } from "./templates.ts";
  *   NEWSLETTER_ASSETS_URL optional, where the email's images are served
  */
 
-const localhost = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const SITE = { url: site.url, name: site.name, email: site.links.email };
 
-function baseUrl(): string | null {
-  const fallback =
-    process.env.NODE_ENV === "production" ? site.url : `http://localhost:${process.env.PORT ?? 3000}`;
-  // `||`, not `??`: a variable copied empty from .env.example means "default".
-  const value = (process.env.NEWSLETTER_BASE_URL || fallback).replace(/\/$/, "");
-  // In clear only on this machine: a confirmation link must not travel unencrypted.
-  return value.startsWith("https://") || localhost.test(value) ? value : null;
-}
+const baseUrl = () => resolveBaseUrl(process.env, site.url) ?? site.url;
 
-const pieces = async () => selectPieces(await getPublishedPosts(), research, baseUrl() ?? site.url);
-
-const assetsUrl = (base: string) =>
-  (process.env.NEWSLETTER_ASSETS_URL || `${base}/email`).replace(/\/$/, "");
-
-const replyTo = () => process.env.NEWSLETTER_REPLY_TO || site.links.email;
+const pieces = async () => selectPieces(await getPublishedPosts(), research, baseUrl());
 
 let memoryLimiter: MemoryRateLimiter | undefined;
 let service: NewsletterService | null | undefined;
@@ -46,34 +36,30 @@ let service: NewsletterService | null | undefined;
 export function newsletterService(): NewsletterService | null {
   if (service !== undefined) return service;
 
-  const apiKey = process.env.BREVO_API_KEY;
-  const listId = Number(process.env.BREVO_LIST_ID);
-  const senderEmail = process.env.BREVO_SENDER_EMAIL;
-  const secret = process.env.NEWSLETTER_SECRET;
-  const base = baseUrl();
-
-  if (!apiKey || !Number.isInteger(listId) || listId <= 0 || !senderEmail || !secret || secret.length < 32 || !base) {
-    console.error("newsletter: not configured (see lib/newsletter/server.ts)");
+  const read = readConfig(process.env, SITE);
+  if (!read.ok) {
+    console.error(`newsletter: not configured: ${read.problems.join("; ")}`);
     service = null;
     return service;
   }
+  const config = read.config;
 
   memoryLimiter ??= new MemoryRateLimiter();
   const db = adminDb();
-  const limiter: RateLimiter = db ? new FirestoreRateLimiter(db, secret, memoryLimiter) : memoryLimiter;
+  const limiter: RateLimiter = db ? new FirestoreRateLimiter(db, config.secret, memoryLimiter) : memoryLimiter;
 
   service = new NewsletterService({
     provider: new BrevoClient({
-      apiKey,
-      listId,
-      sender: { name: process.env.BREVO_SENDER_NAME || site.name, email: senderEmail },
-      replyTo: { name: site.name, email: replyTo() },
+      apiKey: config.apiKey,
+      listId: config.listId,
+      sender: { name: config.senderName, email: config.senderEmail },
+      replyTo: { name: site.name, email: config.replyTo },
     }),
     limiter,
-    secret,
-    baseUrl: base,
-    assetsUrl: assetsUrl(base),
-    replyTo: replyTo(),
+    secret: config.secret,
+    baseUrl: config.baseUrl,
+    assetsUrl: config.assetsUrl,
+    replyTo: config.replyTo,
     pieces,
   });
   return service;
@@ -81,9 +67,7 @@ export function newsletterService(): NewsletterService | null {
 
 /** Our own pages, plus this deployment's address on Vercel (previews). */
 export function allowedOrigins(): string[] {
-  const origins = new Set<string>([new URL(site.url).origin]);
-  const base = baseUrl();
-  if (base) origins.add(new URL(base).origin);
+  const origins = new Set<string>([new URL(site.url).origin, new URL(baseUrl()).origin]);
   for (const host of [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL]) {
     if (host) origins.add(`https://${host}`);
   }
@@ -91,6 +75,12 @@ export function allowedOrigins(): string[] {
 }
 
 export function welcomeForBrowser() {
-  const base = baseUrl() ?? site.url;
-  return renderWelcomeForBrowser({ baseUrl: base, assetsUrl: assetsUrl(base), replyTo: replyTo(), pieces });
+  const read = readConfig(process.env, SITE);
+  const base = baseUrl();
+  return renderWelcomeForBrowser({
+    baseUrl: base,
+    assetsUrl: read.ok ? read.config.assetsUrl : `${base}/email`,
+    replyTo: read.ok ? read.config.replyTo : SITE.email,
+    pieces,
+  });
 }
