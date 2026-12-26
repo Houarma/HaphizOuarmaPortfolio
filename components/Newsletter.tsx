@@ -1,4 +1,5 @@
-import { newsletter, site } from "@/content/site";
+import { newsletter } from "@/content/site";
+import NewsletterForm from "./NewsletterForm";
 
 export default function Newsletter() {
   return (
@@ -28,33 +29,14 @@ export default function Newsletter() {
           {newsletter.lead}
         </p>
 
-        <form
-          action={`mailto:${site.links.email}`}
-          method="post"
-          encType="text/plain"
-          className="mt-8 flex flex-col gap-2.5 sm:flex-row"
-        >
-          <label htmlFor="newsletter-email" className="sr-only">
-            Email address
-          </label>
-          <input
-            id="newsletter-email"
-            name="email"
-            type="email"
-            required
-            placeholder={newsletter.placeholder}
-            className="h-[46px] w-full rounded-[10px] bg-white/[0.14] px-4 text-[16px] sm:text-[14px] text-white ring-1 ring-white/20 outline-none placeholder:text-white/50 focus:ring-white/50 sm:max-w-[320px]"
-          />
-          <button
-            type="submit"
-            className="h-[46px] shrink-0 rounded-[10px] bg-white px-6 text-[14px] font-semibold text-accent transition-transform hover:-translate-y-[1px]"
-          >
-            {newsletter.cta}
-          </button>
-        </form>
+        <NewsletterForm placeholder={newsletter.placeholder} cta={newsletter.cta} />
 
-        <p className="mt-4 max-w-[54ch] text-[11.5px] leading-[1.5] text-white/45">
-          {newsletter.fineprint}
+        <p className="mt-1 max-w-[54ch] text-[11.5px] leading-[1.5] text-white/45">
+          {newsletter.fineprint}{" "}
+          <a href="/privacy" className="underline underline-offset-2 hover:text-white/70">
+            Privacy
+          </a>
+          .
         </p>
       </div>
     </div>

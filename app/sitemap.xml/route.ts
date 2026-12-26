@@ -15,6 +15,7 @@ export async function GET() {
   const urls = [
     entry(`${site.url}/`, today, "1.0"),
     entry(`${site.url}/writing`, today, "0.8"),
+    entry(`${site.url}/privacy`, "2026-12-26", "0.2"),
     ...posts.map((post) =>
       entry(
         `${site.url}/writing/${post.slug}`,

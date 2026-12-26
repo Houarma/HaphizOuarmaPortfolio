@@ -93,6 +93,8 @@ export type ResearchItem = {
   date: string;
   blurb: string;
   cover: string;
+  /** A JPEG or PNG copy of the cover for the newsletter: Outlook shows no WebP. */
+  emailCover?: string;
   tags: string[];
   href?: string;
 };
@@ -106,6 +108,7 @@ export const research: ResearchItem[] = [
     blurb:
       "Six months of the practitioner literature, synthesised: Delta Method variance estimation, CUPED and CUPAC for sensitivity, and how to choose a test under skew. A survey, not yet an original contribution.",
     cover: "/media/Blogs/blog-survey.webp",
+    emailCover: "/email/cover-survey.jpg",
     tags: ["Delta Method", "CUPED · CUPAC", "Choosing a test"],
     href: "https://medium.com/@ouarmahaphiz02/from-statistical-foundations-to-modern-online-controlled-experiments-variance-estimation-variance-bf74ebdd8371",
   },

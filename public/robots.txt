@@ -2,6 +2,7 @@
 User-agent: *
 Allow: /
 Disallow: /studio
+Disallow: /newsletter/
 
 # Assistants, named on purpose: being quotable inside an AI answer is now part
 # of being findable.
