@@ -14,7 +14,7 @@ const COPY: Record<Kind, Record<State, { title: string; body: string }>> = {
     working: { title: "Confirming…", body: "One moment." },
     done: {
       title: "You're in.",
-      body: "Thank you for subscribing. The welcome email is on its way to your inbox.",
+      body: "Thank you for subscribing. The welcome email is on its way. Add newsletter@haphizouarma.com to your contacts so the next ones reach your inbox, not your spam.",
     },
     already: {
       title: "You're already subscribed.",

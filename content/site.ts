@@ -444,7 +444,7 @@ export const newsletter = {
     lead: "I just sent a confirmation link to",
     action: "Open it and click Confirm: that is the only step left.",
     steps: ["Email entered", "Confirm in your inbox", "Welcome email"],
-    hint: "Nothing yet? Look in Promotions or Spam. The link works for 7 days.",
+    hint: "Nothing yet? Look in Promotions or Spam, and mark it “Not spam”. The link works for 7 days.",
     retry: "Use another address",
   },
   errors: {
